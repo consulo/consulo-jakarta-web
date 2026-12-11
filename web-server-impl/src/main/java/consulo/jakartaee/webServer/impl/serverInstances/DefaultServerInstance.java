@@ -17,7 +17,6 @@ package consulo.jakartaee.webServer.impl.serverInstances;
 
 import com.intellij.javaee.artifact.JavaeeArtifactUtil;
 import consulo.application.ApplicationManager;
-import consulo.application.util.function.Computable;
 import consulo.compiler.artifact.Artifact;
 import consulo.execution.ui.layout.RunnerLayoutUi;
 import consulo.jakartaee.webServer.impl.appServerIntegrations.AppServerIntegration;
@@ -41,6 +40,7 @@ import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 public class DefaultServerInstance implements J2EEServerInstance {
   private static final Logger LOG = Logger.getInstance(DefaultServerInstance.class);
@@ -173,17 +173,15 @@ public class DefaultServerInstance implements J2EEServerInstance {
   }
 
   public static JavaEEModuleExtension[] getScopeFacets(final CommonModel commonModel) {
-    return ApplicationManager.getApplication().runReadAction(new Computable<JavaEEModuleExtension[]>() {
-      public JavaEEModuleExtension[] compute() {
-        final List<JavaEEModuleExtension> facetsToDeploy = new ArrayList<>();
-        for (DeploymentModel model : commonModel.getDeploymentModels()) {
-          final Artifact artifact = model.getArtifact();
-          if (artifact != null) {
-            facetsToDeploy.addAll(JavaeeArtifactUtil.getInstance().getFacetsIncludedInArtifact(commonModel.getProject(), artifact, null));
-          }
+    return ApplicationManager.getApplication().runReadAction((Supplier<JavaEEModuleExtension[]>) () -> {
+      final List<JavaEEModuleExtension> facetsToDeploy = new ArrayList<>();
+      for (DeploymentModel model : commonModel.getDeploymentModels()) {
+        final Artifact artifact = model.getArtifact();
+        if (artifact != null) {
+          facetsToDeploy.addAll(JavaeeArtifactUtil.getInstance().getFacetsIncludedInArtifact(commonModel.getProject(), artifact, null));
         }
-        return facetsToDeploy.toArray(new JavaEEModuleExtension[facetsToDeploy.size()]);
       }
+      return facetsToDeploy.toArray(new JavaEEModuleExtension[facetsToDeploy.size()]);
     });
   }
 

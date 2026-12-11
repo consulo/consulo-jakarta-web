@@ -17,8 +17,7 @@ package com.intellij.javaee.model;
 
 import com.intellij.javaee.model.common.ejb.*;
 import consulo.application.util.function.CommonProcessors;
-import consulo.application.util.function.Processor;
-import consulo.language.editor.CodeInsightBundle;
+import consulo.language.editor.localize.CodeInsightLocalize;
 import consulo.module.Module;
 import consulo.util.lang.Comparing;
 import consulo.xml.dom.ConvertContext;
@@ -28,6 +27,7 @@ import consulo.xml.dom.ModuleContextProvider;
 import jakarta.annotation.Nonnull;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * @author peter
@@ -51,14 +51,12 @@ public class EjbResolveConverter extends JavaeeResolvingConverter<EnterpriseBean
     if (s == null) return null;
 
     final EnterpriseBean[] result = new EnterpriseBean[]{null};
-    processBeans(context, new Processor<EnterpriseBean>() {
-      public boolean process(final EnterpriseBean enterpriseBean) {
-        if (Comparing.equal(s, enterpriseBean.getEjbName().getValue())) {
-          result[0] = enterpriseBean;
-          return false;
-        }
-        return true;
+    processBeans(context, enterpriseBean -> {
+      if (Comparing.equal(s, enterpriseBean.getEjbName().getValue())) {
+        result[0] = enterpriseBean;
+        return false;
       }
+      return true;
     });
     return result[0];
   }
@@ -71,17 +69,17 @@ public class EjbResolveConverter extends JavaeeResolvingConverter<EnterpriseBean
     return ModuleContextProvider.getModules(context.getFile());
 
   }
-  private void processBeans(final ConvertContext context, final Processor<EnterpriseBean> processor) {
+  private void processBeans(final ConvertContext context, final Predicate<EnterpriseBean> processor) {
     for (Module contextModule : getContextModules(context)) {
       final List<EnterpriseBean> list = EjbCommonModelUtil.getAllEjbs(context.getProject(), contextModule, null);
       for (final EnterpriseBean bean : list) {
-        if (myAllowEntityBeans && bean instanceof EntityBean && !processor.process(bean)) {
+        if (myAllowEntityBeans && bean instanceof EntityBean && !processor.test(bean)) {
           return;
         }
-        if (myAllowSessionBeans && bean instanceof SessionBean && !processor.process(bean)) {
+        if (myAllowSessionBeans && bean instanceof SessionBean && !processor.test(bean)) {
           return;
         }
-        if (myAllowMessageDrivenBeans && bean instanceof MessageDrivenBean && !processor.process(bean)) {
+        if (myAllowMessageDrivenBeans && bean instanceof MessageDrivenBean && !processor.test(bean)) {
           return;
         }
       }
@@ -89,7 +87,7 @@ public class EjbResolveConverter extends JavaeeResolvingConverter<EnterpriseBean
   }
 
   public String getErrorMessage(final String s, final ConvertContext context) {
-    return CodeInsightBundle.message("error.cannot.resolve.0.1", "EJB", s);
+    return CodeInsightLocalize.errorCannotResolve01("EJB", s).get();
   }
 
   @Nonnull

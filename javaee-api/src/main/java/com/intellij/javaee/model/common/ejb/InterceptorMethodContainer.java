@@ -18,12 +18,11 @@ package com.intellij.javaee.model.common.ejb;
 
 import com.intellij.java.language.psi.PsiClass;
 import com.intellij.javaee.model.common.JavaeeModelElement;
-import consulo.application.util.function.Processor;
 
 import jakarta.annotation.Nullable;
 
+import java.util.function.Predicate;
+
 public interface InterceptorMethodContainer extends JavaeeModelElement {
-
-  void processInterceptorMethods(@Nullable PsiClass currentClass, Processor<InterceptorMethod> processor);
-
+  void processInterceptorMethods(@Nullable PsiClass currentClass, Predicate<InterceptorMethod> processor);
 }

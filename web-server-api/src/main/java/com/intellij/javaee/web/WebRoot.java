@@ -16,6 +16,7 @@
 package com.intellij.javaee.web;
 
 import consulo.application.ApplicationManager;
+import consulo.application.ReadAction;
 import consulo.application.util.function.Computable;
 import consulo.disposer.Disposable;
 import consulo.util.io.PathUtil;
@@ -57,12 +58,7 @@ public class WebRoot {
 
   @Nullable
   public VirtualFile getFile() {
-    return ApplicationManager.getApplication().runReadAction(new Computable<VirtualFile>() {
-      @Nullable
-      public VirtualFile compute() {
-        return myVirtualFilePointer.getFile();
-      }
-    });
+    return ReadAction.compute(myVirtualFilePointer::getFile);
   }
 
   public String getURI() {

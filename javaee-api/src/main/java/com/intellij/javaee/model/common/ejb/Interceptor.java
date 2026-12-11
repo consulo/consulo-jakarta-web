@@ -23,6 +23,8 @@ import consulo.xml.dom.GenericValue;
 import consulo.xml.dom.NameValue;
 import consulo.xml.dom.PrimaryKey;
 
+import java.util.function.Predicate;
+
 /**
  * Created by IntelliJ IDEA.
  * User: Gregory.Shrago
@@ -36,7 +38,6 @@ public interface Interceptor extends EnvironmentGroup, InterceptorMethodContaine
   @NameValue
   GenericValue<PsiClass> getInterceptorClass();
 
-  void processInterceptorBindings(Processor<InterceptorBinding> processor);
-
+  void processInterceptorBindings(Predicate<InterceptorBinding> processor);
 }
 
