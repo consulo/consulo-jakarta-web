@@ -1,22 +1,5 @@
 package org.jetbrains.idea.tomcat.server;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-
-import jakarta.annotation.Nonnull;
-
-import org.jetbrains.annotations.NonNls;
-
-import jakarta.annotation.Nullable;
-import org.jetbrains.idea.tomcat.TomcatBundle;
-import org.jetbrains.idea.tomcat.TomcatModuleDeploymentModel;
-import org.jetbrains.idea.tomcat.admin.TomEEAgentAdminServerImpl;
-import org.jetbrains.idea.tomcat.admin.TomcatAdminServerBase;
-import org.jetbrains.idea.tomcat.server.tomee.TomeeExtensions;
 import com.intellij.execution.ExecutionException;
 import com.intellij.execution.configurations.RuntimeConfigurationError;
 import com.intellij.execution.configurations.RuntimeConfigurationException;
@@ -40,22 +23,32 @@ import com.intellij.packaging.elements.PackagingElementResolvingContext;
 import com.intellij.packaging.impl.artifacts.ArtifactUtil;
 import com.intellij.packaging.impl.elements.ArtifactPackagingElement;
 import com.intellij.packaging.impl.elements.DirectoryPackagingElement;
-import com.intellij.util.Processor;
 import consulo.annotations.DeprecationInfo;
 import consulo.javaee.artifact.ExplodedWarArtifactType;
 import consulo.javaee.artifact.WarArtifactType;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
+import org.jetbrains.annotations.NonNls;
+import org.jetbrains.idea.tomcat.TomcatBundle;
+import org.jetbrains.idea.tomcat.TomcatModuleDeploymentModel;
+import org.jetbrains.idea.tomcat.admin.TomEEAgentAdminServerImpl;
+import org.jetbrains.idea.tomcat.admin.TomcatAdminServerBase;
+import org.jetbrains.idea.tomcat.server.tomee.TomeeExtensions;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /**
- * Created by IntelliJ IDEA.
- * User: michael.golubev
+ * @author michael.golubev
  */
 public abstract class TomcatServerModel extends JavaeeServerModel {
-
-  @NonNls
   private static final String TOMCAT_LOCALHOST_LOG_NAME = "Tomcat Localhost";
-  @NonNls
   private static final String TOMCAT_LOCALHOST_LOG_ID = "Tomcat";
-  @NonNls
   protected static final String COMPATIBLE_TOMCAT_LOCALHOST_LOG_ID = "TOMCAT_LOCALHOST_LOG_ID";
 
   public static final int DEFAULT_JNDI_PORT = 1099;
@@ -135,12 +128,10 @@ public abstract class TomcatServerModel extends JavaeeServerModel {
         final PackagingElementResolvingContext resolvingContext = artifactManager.getResolvingContext();
         final Ref<RuntimeConfigurationError> errorRef = new Ref<>();
 
-        Processor<PackagingElement<?>> processor = new Processor<PackagingElement<?>>() {
-
+        Predicate<PackagingElement<?>> processor = new Predicate<PackagingElement<?>>() {
           @Override
-          public boolean process(PackagingElement<?> element) {
-            if (element instanceof DirectoryPackagingElement) {
-              DirectoryPackagingElement packagingDir = (DirectoryPackagingElement)element;
+          public boolean test(PackagingElement<?> element) {
+            if (element instanceof DirectoryPackagingElement packagingDir) {
               if (isContainingExplodedWar(packagingDir, resolvingContext)) {
                 String packageDirName = packagingDir.getDirectoryName();
                 if (TomeeExtensions.getInstance()

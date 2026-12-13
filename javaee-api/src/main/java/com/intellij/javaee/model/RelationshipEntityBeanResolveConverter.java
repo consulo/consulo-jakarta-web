@@ -20,40 +20,29 @@ import com.intellij.javaee.model.common.ejb.EntityBean;
 import com.intellij.javaee.model.enums.CmpVersion;
 import com.intellij.javaee.model.enums.PersistenceType;
 import consulo.util.collection.ContainerUtil;
-import consulo.util.lang.function.Condition;
 import consulo.xml.dom.ConvertContext;
-
 import jakarta.annotation.Nonnull;
+
 import java.util.Collection;
 
 /**
  * @author peter
  */
-public class RelationshipEntityBeanResolveConverter extends EjbResolveConverter
-{
-	public RelationshipEntityBeanResolveConverter()
-	{
-		super(true, false, false);
-	}
+public class RelationshipEntityBeanResolveConverter extends EjbResolveConverter {
+    public RelationshipEntityBeanResolveConverter() {
+        super(true, false, false);
+    }
 
-	@Nonnull
-	public Collection<? extends EnterpriseBean> getVariants(final ConvertContext context)
-	{
-		return ContainerUtil.findAll(super.getVariants(context), (Condition<EnterpriseBean>) object -> canAddRelationship(object)
-		);
-	}
+    @Nonnull
+    @Override
+    public Collection<? extends EnterpriseBean> getVariants(ConvertContext context) {
+        return ContainerUtil.findAll(super.getVariants(context), RelationshipEntityBeanResolveConverter::canAddRelationship);
+    }
 
-	public static boolean canAddRelationship(final EnterpriseBean ejb)
-	{
-		if(ejb == null || !(ejb instanceof EntityBean))
-		{
-			return false;
-		}
-
-		final EntityBean entityBean = (EntityBean) ejb;
-		return entityBean.getPersistenceType().getValue() == PersistenceType.CONTAINER &&
-				entityBean.getCmpVersion().getValue() == CmpVersion.CmpVersion_2_X &&
-				entityBean.getLocal().getValue() != null;
-	}
-
+    public static boolean canAddRelationship(EnterpriseBean ejb) {
+        return ejb instanceof EntityBean entityBean
+            && entityBean.getPersistenceType().getValue() == PersistenceType.CONTAINER
+            && entityBean.getCmpVersion().getValue() == CmpVersion.CmpVersion_2_X
+            && entityBean.getLocal().getValue() != null;
+    }
 }

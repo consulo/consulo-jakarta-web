@@ -23,11 +23,10 @@ import com.intellij.javaee.model.xml.ejb.EjbBase;
 import com.intellij.javaee.model.xml.ejb.Interceptor;
 import com.intellij.javaee.model.xml.ejb.MethodParams;
 import consulo.util.collection.ContainerUtil;
-import consulo.util.lang.function.Condition;
 import consulo.xml.dom.ConvertContext;
 import consulo.xml.dom.GenericDomValue;
-
 import jakarta.annotation.Nonnull;
+
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -37,42 +36,42 @@ import java.util.Set;
  * @author peter
  */
 public abstract class InterceptorMethodResolveConverter<T extends JavaeeDomModelElement> extends AbstractMethodResolveConverter<T> {
-  public InterceptorMethodResolveConverter(final Class<T> domMethodClass) {
-    super(domMethodClass);
-  }
-
-  protected MethodParams getMethodParams(@Nonnull final T parent) {
-    return null;
-  }
-
-  public Set<String> getAdditionalVariants() {
-    return Collections.emptySet();
-  }
-
-  protected Collection<PsiMethod> getVariants(final PsiClass s) {
-    return ContainerUtil.findAll(s.getAllMethods(), new Condition<PsiMethod>() {
-      public boolean value(final PsiMethod object) {
-        return object.getParameterList().getParametersCount() == 0;
-      }
-    });
-  }
-
-  @Nonnull
-  protected Collection<PsiClass> getPsiClasses(final T parent, final ConvertContext context) {
-    final GenericDomValue<PsiClass> lifecycleCallbackClass = getPsiClassValue(parent);
-    if (lifecycleCallbackClass.getXmlTag() == null) {
-      Interceptor interceptor = parent.getParentOfType(Interceptor.class, true);
-      if (interceptor != null) {
-        return Arrays.asList(interceptor.getInterceptorClass().getValue());
-      }
-      final EjbBase base = parent.getParentOfType(EjbBase.class, true);
-      if (base != null) {
-        return Arrays.asList(EjbCommonModelUtil.getMergedEnterpriseBean(base).getEjbClass().getValue());
-      }
+    public InterceptorMethodResolveConverter(Class<T> domMethodClass) {
+        super(domMethodClass);
     }
 
-    return Arrays.asList(lifecycleCallbackClass.getValue());
-  }
+    @Override
+    protected MethodParams getMethodParams(@Nonnull T parent) {
+        return null;
+    }
 
-  protected abstract GenericDomValue<PsiClass> getPsiClassValue(T parent);
+    @Override
+    public Set<String> getAdditionalVariants() {
+        return Collections.emptySet();
+    }
+
+    @Override
+    protected Collection<PsiMethod> getVariants(PsiClass s) {
+        return ContainerUtil.findAll(s.getAllMethods(), object -> object.getParameterList().getParametersCount() == 0);
+    }
+
+    @Nonnull
+    @Override
+    protected Collection<PsiClass> getPsiClasses(T parent, ConvertContext context) {
+        GenericDomValue<PsiClass> lifecycleCallbackClass = getPsiClassValue(parent);
+        if (lifecycleCallbackClass.getXmlTag() == null) {
+            Interceptor interceptor = parent.getParentOfType(Interceptor.class, true);
+            if (interceptor != null) {
+                return Arrays.asList(interceptor.getInterceptorClass().getValue());
+            }
+            EjbBase base = parent.getParentOfType(EjbBase.class, true);
+            if (base != null) {
+                return Arrays.asList(EjbCommonModelUtil.getMergedEnterpriseBean(base).getEjbClass().getValue());
+            }
+        }
+
+        return Arrays.asList(lifecycleCallbackClass.getValue());
+    }
+
+    protected abstract GenericDomValue<PsiClass> getPsiClassValue(T parent);
 }
