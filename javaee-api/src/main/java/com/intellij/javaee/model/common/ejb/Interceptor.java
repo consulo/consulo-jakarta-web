@@ -13,12 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.intellij.javaee.model.common.ejb;
 
 import com.intellij.java.language.psi.PsiClass;
 import com.intellij.javaee.model.common.EnvironmentGroup;
-import consulo.application.util.function.Processor;
 import consulo.xml.dom.GenericValue;
 import consulo.xml.dom.NameValue;
 import consulo.xml.dom.PrimaryKey;
@@ -26,18 +24,15 @@ import consulo.xml.dom.PrimaryKey;
 import java.util.function.Predicate;
 
 /**
- * Created by IntelliJ IDEA.
- * User: Gregory.Shrago
- * Date: 07.02.2006
- * Time: 16:24:44
+ * @author Gregory.Shrago
+ * @since 2006-02-07
  */
 //@DeleteHandler("com.intellij.openapi.module.EjbDeleteHandler")
 public interface Interceptor extends EnvironmentGroup, InterceptorMethodContainer {
+    @PrimaryKey
+    @NameValue
+    GenericValue<PsiClass> getInterceptorClass();
 
-  @PrimaryKey
-  @NameValue
-  GenericValue<PsiClass> getInterceptorClass();
-
-  void processInterceptorBindings(Predicate<InterceptorBinding> processor);
+    void processInterceptorBindings(Predicate<InterceptorBinding> processor);
 }
 

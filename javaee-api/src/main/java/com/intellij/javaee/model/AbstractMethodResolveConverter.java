@@ -15,17 +15,18 @@
  */
 package com.intellij.javaee.model;
 
-import com.intellij.java.language.psi.*;
+import com.intellij.java.language.psi.PsiClass;
+import com.intellij.java.language.psi.PsiMethod;
+import com.intellij.java.language.psi.PsiParameter;
+import com.intellij.java.language.psi.PsiType;
 import com.intellij.javaee.model.xml.JavaeeDomModelElement;
 import com.intellij.javaee.model.xml.ejb.MethodParams;
 import consulo.application.util.function.CommonProcessors;
-import consulo.application.util.function.Processor;
-import consulo.language.editor.CodeInsightBundle;
+import consulo.language.editor.localize.CodeInsightLocalize;
 import consulo.language.psi.PsiElement;
 import consulo.util.collection.ContainerUtil;
 import consulo.util.lang.Comparing;
-import consulo.util.lang.function.Condition;
-import consulo.util.lang.ref.Ref;
+import consulo.util.lang.ref.SimpleReference;
 import consulo.xml.dom.ConvertContext;
 import consulo.xml.dom.GenericDomValue;
 import consulo.xml.dom.ResolvingConverter;
@@ -45,22 +46,22 @@ public abstract class AbstractMethodResolveConverter<T extends JavaeeDomModelEle
     public static final String ALL_METHODS = "*";
     private final Class<T> myDomMethodClass;
 
-    protected AbstractMethodResolveConverter(final Class<T> domMethodClass) {
+    protected AbstractMethodResolveConverter(Class<T> domMethodClass) {
         myDomMethodClass = domMethodClass;
     }
 
     @Nonnull
-    protected abstract Collection<PsiClass> getPsiClasses(final T parent, final ConvertContext context);
+    protected abstract Collection<PsiClass> getPsiClasses(T parent, ConvertContext context);
 
     @Nullable
     protected abstract MethodParams getMethodParams(@Nonnull T parent);
 
     @Override
-    public void bindReference(final GenericDomValue<PsiMethod> genericValue, final ConvertContext context, final PsiElement element) {
+    public void bindReference(GenericDomValue<PsiMethod> genericValue, ConvertContext context, PsiElement element) {
         assert element instanceof PsiMethod : "PsiMethod expected";
-        final PsiMethod psiMethod = (PsiMethod) element;
-        final T parent = getParent(context);
-        final MethodParams methodParams = getMethodParams(parent);
+        PsiMethod psiMethod = (PsiMethod) element;
+        T parent = getParent(context);
+        MethodParams methodParams = getMethodParams(parent);
         genericValue.setStringValue(psiMethod.getName());
         if (methodParams != null) {
             methodParams.undefine();
@@ -70,24 +71,23 @@ public abstract class AbstractMethodResolveConverter<T extends JavaeeDomModelEle
         }
     }
 
-    public String getErrorMessage(final String s, final ConvertContext context) {
-        final T t = getParent(context);
-        return CodeInsightBundle.message("error.cannot.resolve.0.1", "method", getReferenceCanonicalText(s, getMethodParams(t)));
+    public String getErrorMessage(String s, ConvertContext context) {
+        T t = getParent(context);
+        return CodeInsightLocalize.errorCannotResolve01("method", getReferenceCanonicalText(s, getMethodParams(t))).get();
     }
 
     @Nonnull
-    protected final T getParent(final ConvertContext context) {
+    protected final T getParent(ConvertContext context) {
         return context.getInvocationElement().getParentOfType(myDomMethodClass, true);
     }
 
     @Override
-    public boolean isReferenceTo(@Nonnull final PsiElement element, final String stringValue, final PsiMethod resolveResult,
-                                 final ConvertContext context) {
+    public boolean isReferenceTo(@Nonnull PsiElement element, String stringValue, PsiMethod resolveResult, ConvertContext context) {
         if (super.isReferenceTo(element, stringValue, resolveResult, context)) {
             return true;
         }
 
-        final Ref<Boolean> result = new Ref<Boolean>(Boolean.FALSE);
+        SimpleReference<Boolean> result = new SimpleReference<>(Boolean.FALSE);
         processMethods(context, method -> {
             if (method.equals(element)) {
                 result.set(Boolean.TRUE);
@@ -99,7 +99,7 @@ public abstract class AbstractMethodResolveConverter<T extends JavaeeDomModelEle
         return result.get();
     }
 
-    protected void processMethods(final ConvertContext context, Predicate<PsiMethod> processor, Function<PsiClass, PsiMethod[]> methodGetter) {
+    protected void processMethods(ConvertContext context, Predicate<PsiMethod> processor, Function<PsiClass, PsiMethod[]> methodGetter) {
         for (PsiClass psiClass : getPsiClasses(getParent(context), context)) {
             if (psiClass != null) {
                 for (PsiMethod psiMethod : methodGetter.apply(psiClass)) {
@@ -113,30 +113,26 @@ public abstract class AbstractMethodResolveConverter<T extends JavaeeDomModelEle
 
     @Override
     @Nonnull
-    public Collection<? extends PsiMethod> getVariants(final ConvertContext context) {
-        LinkedHashSet<PsiMethod> methodList = new LinkedHashSet<PsiMethod>();
+    public Collection<? extends PsiMethod> getVariants(ConvertContext context) {
+        Set<PsiMethod> methodList = new LinkedHashSet<>();
         processMethods(context, new CommonProcessors.CollectProcessor<>(methodList), s -> {
-            final List<PsiMethod> list = ContainerUtil.findAll(AbstractMethodResolveConverter.this.getVariants(s), new Condition<PsiMethod>() {
-                @Override
-                public boolean value(final PsiMethod object) {
-                    return methodSuits(object);
-                }
-            });
-            return list.toArray(new PsiMethod[list.size()]);
+            List<PsiMethod> list = ContainerUtil.findAll(getVariants(s), AbstractMethodResolveConverter::methodSuits);
+            return list.toArray(PsiMethod[]::new);
         });
         return methodList;
     }
 
-    protected Collection<PsiMethod> getVariants(final PsiClass s) {
+    protected Collection<PsiMethod> getVariants(PsiClass s) {
         return Arrays.asList(s.getAllMethods());
     }
 
-    public static boolean methodSuits(final PsiMethod psiMethod) {
+    public static boolean methodSuits(PsiMethod psiMethod) {
         if (psiMethod.isConstructor()) {
             return false;
         }
-        return psiMethod.getContainingClass().isInterface() || (psiMethod.hasModifierProperty(PsiModifier.PUBLIC) &&
-            !psiMethod.hasModifierProperty(PsiModifier.STATIC));
+        PsiClass containingClass = psiMethod.getContainingClass();
+        return containingClass != null && containingClass.isInterface()
+            || psiMethod.isPublic() && !psiMethod.isStatic();
     }
 
     @Override
@@ -145,16 +141,19 @@ public abstract class AbstractMethodResolveConverter<T extends JavaeeDomModelEle
     }
 
     @Override
-    public PsiMethod fromString(final String methodName, final ConvertContext context) {
-        final CommonProcessors.FindFirstProcessor<PsiMethod> processor = new CommonProcessors.FindFirstProcessor<PsiMethod>();
-        processMethods(context, processor, s ->
-        {
-            final PsiMethod method = findMethod(s, methodName, getMethodParams(getParent(context)));
-            if (method != null && methodSuits(method)) {
-                return new PsiMethod[]{method};
+    public PsiMethod fromString(String methodName, ConvertContext context) {
+        CommonProcessors.FindFirstProcessor<PsiMethod> processor = new CommonProcessors.FindFirstProcessor<>();
+        processMethods(
+            context,
+            processor,
+            s -> {
+                PsiMethod method = findMethod(s, methodName, getMethodParams(getParent(context)));
+                if (method != null && methodSuits(method)) {
+                    return new PsiMethod[]{method};
+                }
+                return PsiMethod.EMPTY_ARRAY;
             }
-            return PsiMethod.EMPTY_ARRAY;
-        });
+        );
         if (processor.isFound()) {
             return processor.getFoundValue();
         }
@@ -164,18 +163,18 @@ public abstract class AbstractMethodResolveConverter<T extends JavaeeDomModelEle
     }
 
     @Override
-    public String toString(final PsiMethod method, final ConvertContext context) {
+    public String toString(PsiMethod method, ConvertContext context) {
         return method.getName();
     }
 
-    public static String getReferenceCanonicalText(final String name, @Nullable final MethodParams methodParams) {
+    public static String getReferenceCanonicalText(String name, @Nullable MethodParams methodParams) {
         StringBuilder sb = new StringBuilder(name);
         if (methodParams == null) {
             sb.append("()");
         }
         else if (methodParams.getXmlTag() != null) {
             sb.append("(");
-            final List<GenericDomValue<PsiType>> list = methodParams.getMethodParams();
+            List<GenericDomValue<PsiType>> list = methodParams.getMethodParams();
             boolean first = true;
             for (GenericDomValue<PsiType> value : list) {
                 if (first) {
@@ -192,19 +191,17 @@ public abstract class AbstractMethodResolveConverter<T extends JavaeeDomModelEle
     }
 
     @Nullable
-    public static PsiMethod findMethod(final PsiClass psiClass, final String methodName, @Nullable final MethodParams methodParameters) {
+    public static PsiMethod findMethod(PsiClass psiClass, String methodName, @Nullable MethodParams methodParameters) {
         if (psiClass == null || methodName == null) {
             return null;
         }
-        return ContainerUtil.find(psiClass.findMethodsByName(methodName, true), new Condition<PsiMethod>() {
-            @Override
-            public boolean value(final PsiMethod object) {
-                return methodParamsMatchSignature(methodParameters, object);
-            }
-        });
+        return ContainerUtil.find(
+            psiClass.findMethodsByName(methodName, true),
+            object -> methodParamsMatchSignature(methodParameters, object)
+        );
     }
 
-    public static boolean methodParamsMatchSignature(@Nullable final MethodParams params, final PsiMethod psiMethod) {
+    public static boolean methodParamsMatchSignature(@Nullable MethodParams params, PsiMethod psiMethod) {
         if (params != null && params.getXmlTag() == null) {
             return true;
         }
