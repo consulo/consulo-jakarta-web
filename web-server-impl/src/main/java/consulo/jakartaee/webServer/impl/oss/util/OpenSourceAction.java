@@ -4,6 +4,8 @@
 
 package consulo.jakartaee.webServer.impl.oss.util;
 
+import consulo.project.Project;
+import consulo.dataContext.DataContext;
 import consulo.application.AllIcons;
 import consulo.dataContext.DataManager;
 import consulo.jakartaee.webServer.impl.oss.JavaeeBundle;
@@ -29,6 +31,10 @@ public class OpenSourceAction extends AnAction {
 
     @Override
     public void actionPerformed(AnActionEvent event) {
-        OpenSourceUtil.openSourcesFrom(DataManager.getInstance().getDataContext(component), true);
+        DataContext dataContext = DataManager.getInstance().getDataContext(component);
+        Project project = dataContext.getData(Project.KEY);
+        if (project != null) {
+            OpenSourceUtil.openSourcesFrom(project, dataContext, true);
+        }
     }
 }
