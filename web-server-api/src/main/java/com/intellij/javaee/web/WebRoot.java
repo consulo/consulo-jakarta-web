@@ -15,9 +15,7 @@
  */
 package com.intellij.javaee.web;
 
-import consulo.application.ApplicationManager;
 import consulo.application.ReadAction;
-import consulo.application.util.function.Computable;
 import consulo.disposer.Disposable;
 import consulo.util.io.PathUtil;
 import consulo.util.lang.Comparing;
@@ -25,11 +23,11 @@ import consulo.util.lang.StringUtil;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.pointer.VirtualFilePointer;
 import consulo.virtualFileSystem.pointer.VirtualFilePointerManager;
-import org.jetbrains.annotations.NonNls;
-
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
+import org.jetbrains.annotations.NonNls;
 
+import java.util.Objects;
 
 public class WebRoot {
   private final String myRelativePath;
@@ -79,26 +77,23 @@ public class WebRoot {
     return relativePath;
   }
 
+  @Override
   public boolean equals(Object o) {
     if (this == o) return true;
     if (!(o instanceof WebRoot)) return false;
 
-    final WebRoot webRoot = (WebRoot)o;
+    WebRoot that = (WebRoot) o;
 
-    if (!Comparing.equal(getFile(), webRoot.getFile())) return false;
-    if (myRelativePath != null ? !myRelativePath.equals(webRoot.myRelativePath) : webRoot.myRelativePath != null) return false;
-
-    return true;
+    return Comparing.equal(getFile(), that.getFile())
+      && Objects.equals(myRelativePath, that.myRelativePath);
   }
 
   public int hashCode() {
-    Object myFile = getFile();
-    int result = myFile != null ? myFile.hashCode() : 0;
-    result = 29 * result + (myRelativePath != null ? myRelativePath.hashCode() : 0);
-    return result;
+    return 29 * Objects.hashCode(getFile()) + Objects.hashCode(myRelativePath);
   }
 
-  @NonNls public String toString() {
+  @Override
+  public String toString() {
     return "WebRoot: ('"+(myVirtualFilePointer == null ? "" : myVirtualFilePointer.getPresentableUrl())+"' -> '"+myRelativePath+"')";
   }
 }
